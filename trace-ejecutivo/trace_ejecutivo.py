@@ -2359,6 +2359,56 @@ def calcular(sitio: str, extras: dict | None = None, categoria: str = "") -> dic
     return {"lead": lead, "calculo": calculo, "redes_para_muse": pendientes}
 
 
+# Hospedajes compartidos: su dominio raíz es de la plataforma, no de la tienda.
+HOSPEDAJES = {"myshopify.com", "mitiendanube.com", "lojavirtualnuvem.com.br", "wixsite.com", "wordpress.com", "blogspot.com",
+              "webflow.io", "square.site", "mercadoshops.com.mx", "mercadolibre.com.mx", "amazon.com.mx", "empretienda.com.ar",
+              "kyte.site", "negocio.site", "business.site", "linktr.ee", "beacons.ai", "google.com", "vtexcommercestable.com.br"}
+HOST_RED = re.compile(r"(?:^|\.)(?:" + "|".join(SOCIAL_HOSTS.values()) + r")$")
+
+
+def recibe_correo(dominio: str) -> bool | None:
+    """¿El dominio tiene servidor de correo (MX)? None si no se pudo comprobar. No envía nada ni prueba buzones."""
+    rcode, registros = dns_lookup(dominio, "MX")
+    if rcode not in (0, 3):
+        return None
+    # "0 ." es la forma oficial de decir "este dominio no recibe correo"; dns_lookup le quita el punto
+    return any(len(r.split()) > 1 and r.split()[1] != "." for r in registros)
+
+
+def buscar_correo(sitio: str) -> dict:
+    """Busca el correo publicado en UN sitio. No calcula envíos, no infiere direcciones y no escribe en ningún lado."""
+    host = hostname_of(sitio)
+    if not host or "." not in host:
+        raise ValueError(f"«{sitio}» no parece un sitio web (ej. tienda.com.mx).")
+    if HOST_RED.search(host):
+        raise ValueError(f"{host} es una red social: este script no la abre.")
+    raiz = dominio_raiz(host)
+    propio = raiz not in HOSPEDAJES
+    info = enrich_lead(sitio if "://" in sitio else f"https://{host}/", host)
+    correos = []
+    for correo in info["correos"]:
+        dominio = correo.rpartition("@")[2]
+        tipo = ("del mismo dominio" if propio and dominio_raiz(dominio) == raiz
+                else "gratuito" if dominio in CORREOS_GRATIS else "de otro dominio: confirma que es del negocio")
+        correos.append({"correo": correo, "tipo": tipo})
+    return {"sitio": host, "correos": correos,
+            "leido": not (info["obsoleta"] or info["sin_respuesta"]),
+            "dominio_propio": raiz if propio else "",
+            "dominio_recibe_correo": recibe_correo(raiz) if propio else False}
+
+
+def ficha_correo(r: dict) -> str:
+    if r["correos"]:
+        lineas = [f"CORREOS EN {r['sitio']}:"] + [f"- {c['correo']} ({c['tipo']})" for c in r["correos"]]
+    elif r["leido"]:
+        lineas = [f"SIN CORREO: {r['sitio']} se leyó y no publica ninguno."]
+    else:
+        lineas = [f"SIN CORREO: {r['sitio']} no se pudo leer (no responde, no existe o está en venta)."]
+    recibe = {True: "sí", False: "no", None: "no se pudo comprobar"}[r["dominio_recibe_correo"]]
+    lineas.append(f"Dominio propio: {r['dominio_propio'] or 'no tiene'} | Recibe correo: {recibe}")
+    return "\n".join(lineas)
+
+
 def main(argv=None) -> int:
     p = argparse.ArgumentParser(description="Trace ejecutivo: scrapea UN sitio y estima sus envíos. No busca leads.")
     p.add_argument("sitio", help="dominio o URL de la tienda, ej. tienda.com.mx")
@@ -2370,7 +2420,16 @@ def main(argv=None) -> int:
     p.add_argument("--envia", default="", choices=("", "Sí", "No"), help="si sus redes dicen que envía (solo cuenta si el sitio no lo dejó claro)")
     p.add_argument("--categoria", default="", help="nicho, si el sitio no lo deja claro (ej. moda)")
     p.add_argument("--json", action="store_true", help="imprime todo en JSON en vez de la ficha")
+    p.add_argument("--correo", action="store_true", help="solo busca el correo publicado en el sitio; no calcula envíos")
     args = p.parse_args(argv)
+    if args.correo:
+        try:
+            r = buscar_correo(args.sitio)
+        except ValueError as exc:
+            print(exc, file=sys.stderr)
+            return 1
+        print(json.dumps(r, ensure_ascii=False, indent=2) if args.json else ficha_correo(r))
+        return 0
     try:
         r = calcular(args.sitio, dict(zip(EXTRAS, (args.seguidores_instagram, args.seguidores_facebook,
                                                    args.seguidores_tiktok, args.quejas, args.canal, args.envia))),
