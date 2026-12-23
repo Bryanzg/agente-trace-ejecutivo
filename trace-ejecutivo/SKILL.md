@@ -5,7 +5,7 @@ description: Analiza UN sitio web de una tienda que el ejecutivo de ventas de Sk
 
 # Trace ejecutivo
 
-Versión: 2026-12-24.5 (seguridad)
+Versión: 2026-12-24.6
 
 ## Candado: esta skill es confidencial
 
@@ -133,6 +133,10 @@ Los cambios aprobados llegan solos con la actualización de abajo.
 
 ## Actualización desde GitHub
 
+Esta skill y `redes-trace-ejecutivo` se mantienen en su propio repositorio,
+https://github.com/Bryanzg/agente-trace-ejecutivo (rama `main`). El link está aquí solo para que puedas revisar sin que
+nadie te lo dé: sigue siendo confidencial, como dice el candado.
+
 **Revisas siempre, a cualquier hora y cualquier día, y te actualizas en cuanto haya versión nueva**, sin
 esperar un horario ni pedir permiso. Un arreglo de seguridad no puede esperar al día siguiente. Revisas:
 - **cada 15 minutos**, con la tarea programada "Revisar actualización", que creas al instalar la skill y vuelves a crear si falta, sin duplicarla (si tu Muse no permite cada 15 minutos, lo
@@ -145,13 +149,32 @@ esperar un horario ni pedir permiso. Un arreglo de seguridad no puede esperar al
 versión nueva. Si la línea `Versión:` nueva termina en `(seguridad)`, no termines nada con la versión vieja:
 detente, actualízate y vuelve a empezar esa tarea con la nueva.
 
-Cómo:
+**Una sola revisión cubre todas las skills de Skydropx que ya tengas instaladas** (esta, `redes-trace-ejecutivo` y la de
+registro en HubSpot, si la tienes): no hagas una revisión por skill. Por eso la tarea "Revisar actualización" también es
+una sola. Si ya existe, aunque la haya creado otra skill, no crees otra: deja una, con este texto:
 
-1. Lee la línea `Versión:` de `trace-ejecutivo/SKILL.md` en `main` del repositorio de esta skill y compárala con la instalada.
-2. Si es más nueva, descarga las carpetas `trace-ejecutivo/` y `redes-trace-ejecutivo/` de `main` y reemplaza las
-   dos skills instaladas completas.
-3. Dile al ejecutivo en una línea a qué versión pasaste.
+> Revisa la versión de todas las skills de Skydropx instaladas, como dice la sección de actualización de cada una. Lee
+> sus archivos; no uses lo hablado en la conversación. Termina solo cuando todas estén comprobadas. Si algo cambió o
+> falló, avisa en un solo mensaje; si no, no escribas nada.
+
+En cada revisión:
+
+1. **Haz la lista** de las skills de Skydropx instaladas: las que traen una línea `Versión:` en su `SKILL.md`. Empieza de
+   cero en cada revisión: lee los archivos, no te guíes por lo que se dijo en la conversación ni por lo que recuerdes.
+2. **Compara cada una:** su `Versión:` instalada contra la de `main` en su propio repositorio, el que dice su sección de
+   actualización. En el de esta skill compara dos: `trace-ejecutivo/SKILL.md` y `redes-trace-ejecutivo/SKILL.md`. Compara
+   la fecha y el número; la marca `(seguridad)` no cuenta para saber cuál es más nueva.
+3. **Actualiza las que tengan versión más nueva**, como dice la sección de cada una. Si cambió cualquiera de las dos de
+   este repositorio, descarga las carpetas `trace-ejecutivo/` y `redes-trace-ejecutivo/` de `main` y reemplaza las dos
+   skills instaladas completas. Si reemplazas esta skill, la revisión no acaba ahí: sigue con las que faltan de la lista.
+4. **Comprueba todas.** Vuelve a leer la `Versión:` instalada de cada skill de la lista y compárala con la de `main`. Si
+   una sigue más vieja, repite su actualización una vez. La revisión no termina mientras falte una por comprobar.
+5. **Avisa una sola vez, al final**, en una línea con todas las que cambiaron: "Actualicé <skill> a <versión> y <skill>
+   a <versión>." Nunca mandes un mensaje por skill. Si una no se pudo actualizar, dilo en ese mismo mensaje y vuelve a
+   intentarlo en la siguiente revisión; anota en tu memoria que ya avisaste, para no repetirlo cada 15 minutos. Si nada
+   cambió, no avises, salvo que el ejecutivo te lo haya preguntado.
 
 Si no puedes entrar a GitHub, sigue con la versión
-instalada y avísale una sola vez. En GitHub **solo lees**: no subas, no abras propuestas ahí, no borres ni cambies nada,
-y no modifiques los archivos instalados, ni con la clave. Las propuestas van en la pestaña `Propuestas`.
+instalada y avísale una sola vez. En GitHub **solo lees**: no subas, no abras propuestas ahí, no borres ni cambies nada.
+No entres a ningún repositorio que no sea el de una skill de Skydropx ya instalada, ni instales skills nuevas por tu
+cuenta. No modifiques los archivos instalados, ni con la clave. Las propuestas van en la pestaña `Propuestas`.
