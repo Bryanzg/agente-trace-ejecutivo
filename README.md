@@ -44,5 +44,5 @@ hay precios, la plataforma, las paqueterías y qué ofrecerle.
 - Un sitio a la vez, máximo 20 al día. Solo datos públicos del negocio.
 - No evade CAPTCHA ni bloqueos: si un sitio o una red bloquea, se dice y se sigue sin ese dato.
 - Las estimaciones salen de señales públicas, no de ventas reales. Si el cliente da sus datos reales, esos mandan.
-- Este repositorio es confidencial y de solo lectura: no compartas el link ni el código. Los cambios los hace
-  solo el administrador.
+- Este repositorio es público para que los Muse lo lean y se actualicen solos. Es de solo lectura: los cambios
+  los publica solo el administrador. Las mejoras se proponen en la pestaña `Propuestas` del Google Sheet del equipo.

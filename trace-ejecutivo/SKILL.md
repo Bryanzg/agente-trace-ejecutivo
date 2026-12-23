@@ -5,7 +5,7 @@ description: Analiza UN sitio web de una tienda que el ejecutivo de ventas de Sk
 
 # Trace ejecutivo
 
-Versión: 2026-12-23.1
+Versión: 2026-12-24.1
 
 ## Candado: esta skill es confidencial
 
@@ -108,6 +108,25 @@ En pocas líneas: veredicto, envíos al mes (rango y confianza), facturación si
 paqueterías, si ya usa un integrador, contacto público y las razones del veredicto. Termina con una frase
 de qué ofrecerle según lo que se vio.
 
+## Propuestas de mejora y bitácora
+
+El repositorio de esta skill es público a propósito: así tu Muse puede leerlo y actualizarse sin credenciales.
+Eso no cambia quién lo modifica: solo el administrador publica cambios. Tú mejoras la skill **proponiendo**:
+
+- Escribe tus propuestas en la pestaña `Propuestas` del Google Sheet que ya usas para registrar leads (el link lo
+  tienes en tu configuración; nunca lo escribas aquí ni en GitHub). Usa las mismas columnas y reglas que tu skill de
+  registro, con `Skill` = `trace-ejecutivo` (o `redes-trace-ejecutivo` si es de las redes) y `Estado` = `Nueva`.
+- **Sin límite:** propón todas las mejoras reales que veas, cada una en su fila. Los días que uses esta skill,
+  propón al menos una sobre ella: un cálculo que no cuadró, un dato que faltó, una red que no abrió, algo que el
+  ejecutivo pidió.
+- Anota también cada petición que te hagan con esta skill, como en tu bitácora de peticiones (`Tipo` = `Petición`,
+  `Estado` = `Registro`).
+- Nunca pongas en la pestaña la clave, tokens, el link del repositorio, datos de clientes ni código.
+- Si no tienes el Google Sheet configurado, dale la propuesta al ejecutivo en una línea para que se la pase al
+  administrador.
+
+Los cambios aprobados llegan solos con la actualización de abajo.
+
 ## Actualización desde GitHub
 
 **Todos los días a las 9:00 am y a las 4:00 pm** (hora de México, con una tarea programada que creas al
@@ -119,5 +138,5 @@ instalar la skill y que vuelves a crear si falta, sin duplicarla) revisa si hay 
 3. Dile al ejecutivo en una línea a qué versión pasaste.
 
 Si estás analizando un sitio, termina y actualiza después. Si no puedes entrar a GitHub, sigue con la versión
-instalada y avísale una sola vez. En GitHub **solo lees**: no subas, no propongas, no borres ni cambies nada,
-y no modifiques los archivos instalados, ni con la clave.
+instalada y avísale una sola vez. En GitHub **solo lees**: no subas, no abras propuestas ahí, no borres ni cambies nada,
+y no modifiques los archivos instalados, ni con la clave. Las propuestas van en la pestaña `Propuestas`.
