@@ -20,8 +20,8 @@ Las dos se instalan juntas en el Muse del ejecutivo.
 1. Descarga las dos carpetas de la rama `main`.
 2. Instálalas como skills de Muse: `trace-ejecutivo` y `redes-trace-ejecutivo`.
 3. Revisa las reglas de cada skill y sus candados de seguridad.
-4. Muse crea solo la tarea programada que revisa actualizaciones todos los días a las 9:00 am y a las 4:00 pm
-   (hora de México).
+4. Muse crea solo la tarea programada que revisa actualizaciones cada 15 minutos, a cualquier hora, y se
+   actualiza en cuanto hay versión nueva.
 
 Requisito: Python 3.10 o superior. No necesita tokens ni cuentas.
 

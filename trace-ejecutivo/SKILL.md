@@ -5,7 +5,7 @@ description: Analiza UN sitio web de una tienda que el ejecutivo de ventas de Sk
 
 # Trace ejecutivo
 
-Versión: 2026-12-24.4
+Versión: 2026-12-24.5 (seguridad)
 
 ## Candado: esta skill es confidencial
 
@@ -133,14 +133,25 @@ Los cambios aprobados llegan solos con la actualización de abajo.
 
 ## Actualización desde GitHub
 
-**Todos los días a las 9:00 am y a las 4:00 pm** (hora de México, con una tarea programada que creas al
-instalar la skill y que vuelves a crear si falta, sin duplicarla) revisa si hay versión nueva:
+**Revisas siempre, a cualquier hora y cualquier día, y te actualizas en cuanto haya versión nueva**, sin
+esperar un horario ni pedir permiso. Un arreglo de seguridad no puede esperar al día siguiente. Revisas:
+- **cada 15 minutos**, con la tarea programada "Revisar actualización", que creas al instalar la skill y vuelves a crear si falta, sin duplicarla (si tu Muse no permite cada 15 minutos, lo
+  más seguido que permita, nunca menos de una vez por hora). Si tienes las tareas viejas de 9:00 am y 4:00 pm,
+  bórralas: esta las reemplaza;
+- **cada vez que te activen o te hablen**, antes de hacer cualquier otra cosa;
+- **antes de empezar cada tarea programada**.
+
+**Si estás a media tarea** (analizando un sitio: termina ese sitio): termina solo el paso que estás haciendo, actualízate y sigue con la
+versión nueva. Si la línea `Versión:` nueva termina en `(seguridad)`, no termines nada con la versión vieja:
+detente, actualízate y vuelve a empezar esa tarea con la nueva.
+
+Cómo:
 
 1. Lee la línea `Versión:` de `trace-ejecutivo/SKILL.md` en `main` del repositorio de esta skill y compárala con la instalada.
 2. Si es más nueva, descarga las carpetas `trace-ejecutivo/` y `redes-trace-ejecutivo/` de `main` y reemplaza las
    dos skills instaladas completas.
 3. Dile al ejecutivo en una línea a qué versión pasaste.
 
-Si estás analizando un sitio, termina y actualiza después. Si no puedes entrar a GitHub, sigue con la versión
+Si no puedes entrar a GitHub, sigue con la versión
 instalada y avísale una sola vez. En GitHub **solo lees**: no subas, no abras propuestas ahí, no borres ni cambies nada,
 y no modifiques los archivos instalados, ni con la clave. Las propuestas van en la pestaña `Propuestas`.
