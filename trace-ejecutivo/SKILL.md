@@ -5,7 +5,7 @@ description: Analiza UN sitio web de una tienda que el ejecutivo de ventas de Sk
 
 # Trace ejecutivo
 
-Versión: 2026-12-24.2
+Versión: 2026-12-24.3
 
 ## Candado: esta skill es confidencial
 
@@ -122,8 +122,9 @@ Eso no cambia quién lo modifica: solo el administrador publica cambios. Tú mej
 - Anota también cada petición que te hagan con esta skill, como en tu bitácora de peticiones (`Tipo` = `Petición`,
   `Estado` = `Registro`). Después revisa si la petición puede ser una mejora, igual que en tu bitácora: si quedó
   `Parcial` o `No hecha` por algo que le falta a la skill, si hiciste a mano algo que podría hacer sola o si piden algo
-  nuevo, agrega además una propuesta (`Estado` = `Nueva`) cuyo `Ejemplo` empiece con "De la petición del <fecha y hora>: ".
-  No lo hagas si se rechazó por seguridad o confidencialidad.
+  nuevo, no agregues otra fila: convierte esa misma fila en mejora (`Tipo` = `Mejora`, `Error` o `Pedido del ejecutivo`,
+  `Propuesta` = qué cambiar, `Ejemplo` empieza con "De la petición: ", `Estado` = `Nueva`). No lo hagas si se rechazó
+  por seguridad o confidencialidad.
 - Nunca pongas en la pestaña la clave, tokens, el link del repositorio, datos de clientes ni código.
 - Si no tienes el Google Sheet configurado, dale la propuesta al ejecutivo en una línea para que se la pase al
   administrador.
