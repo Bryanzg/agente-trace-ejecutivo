@@ -728,7 +728,7 @@ def valid_email(email: str) -> bool:
     if sum(c.isdigit() for c in local) > len(local) // 2:
         return False  # más dígitos que letras: identificador, no correo
     if local in ("noreply", "no-reply", "donotreply", "do-not-reply",
-                 "postmaster", "webmaster", "admin", "root", "null"):
+                 "postmaster", "webmaster", "root", "null"):  # admin@ sí: hay tiendas que solo publican ese
         return False
     if any(x in host for x in ("cdn", "cloudfront", "amazonaws", "google",
                                "facebook", "instagram", "sentry", "wix",
@@ -1021,6 +1021,13 @@ def estado_por_cp(address: str) -> str:
 def estado_por_lada(phone: str) -> str:
     nacional = re.sub(r"\D", "", phone or "")[2:]
     return LADA_ESTADOS.get(nacional[:2]) or LADA_ESTADOS.get(nacional[:3], "")
+
+def es_buzon_privacidad(email: str) -> bool:
+    """Atiende solicitudes de datos personales y puede rechazar ventas. Misma regla que registro-hubspot."""
+    usuario = email.partition("@")[0].lower()
+    pegado = re.sub(r"[^a-z]", "", usuario)
+    return (any(k in pegado for k in ("privacidad", "privacy", "datospersonales", "protecciondedatos", "dataprotection"))
+            or bool({"arco", "derechosarco", "datos", "dpo", "pdp"} & set(re.split(r"[^a-z]+", usuario))))
 
 def extract_emails(html: str) -> list[str]:
     """Correos en texto, mailto y los ofuscados por Cloudflare (data-cfemail)."""
@@ -1849,12 +1856,15 @@ def enrich_lead(url: str, domain: str, categoria: str = "") -> dict:
     def email_rank(e):
         local, _, host = e.partition("@")
         propio = 0 if dominio_raiz(host) == dominio_raiz(domain) else 1 if domain.split(".")[0] in e else 2
-        interno = any(k in local for k in ("datos", "privacidad", "contabilidad", "factura", "legal", "arco"))
+        interno = (es_buzon_privacidad(e) or local == "admin"
+                   or any(k in local for k in ("datos", "contabilidad", "factura", "legal")))
         return interno, propio, not any(k in local for k in ("contacto", "ventas", "info", "hola", "atencion",
                                                     "clientes", "contact", "support"))
 
     # "emailventas@x.mx" es "Email" pegado a "ventas@x.mx"
     emails = [e for e in emails if not any(e != o and e.endswith(o) for o in emails)]
+    # admin@ solo si es de la tienda: en otro dominio suele ser de quien hizo la plantilla
+    emails = [e for e in emails if not e.startswith("admin@") or dominio_raiz(e[6:]) == dominio_raiz(domain)]
     info["correos"] = sorted(emails, key=email_rank)[:4]
     info["telefonos"] = list(dict.fromkeys(  # WhatsApp/móvil antes que 800
         whatsapp_phones + sorted(phones, key=lambda p: p.startswith("+52800"))))[:4]

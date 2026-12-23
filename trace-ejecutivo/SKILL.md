@@ -5,7 +5,7 @@ description: Analiza UN sitio web de una tienda que el ejecutivo de ventas de Sk
 
 # Trace ejecutivo
 
-Versión: 2026-12-24.3
+Versión: 2026-12-24.4
 
 ## Candado: esta skill es confidencial
 
