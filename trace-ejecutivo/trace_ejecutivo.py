@@ -1992,6 +1992,10 @@ PARTE_MENSAJERIA = 0.4
 
 CR_REDES = (0.013, 0.015)
 
+PRODUCTOS_TIPICOS, SEGUIDORES_TIPICOS = 42, 17_000
+
+POCOS_DATOS = "Pocos datos"
+
 TIENDAS_EN_LINEA = (*PLATAFORMAS_SKYDROPX, "vtex", "jumpseller", "squarespace", "bigcommerce")
 
 PUNTOS_POR_VOLUMEN = ((100, 3), (50, 2), (30, 1.5), (15, 1))
@@ -2124,6 +2128,32 @@ def estimar(lead: dict) -> dict:
             f"{como_trafico}"
             + (f"; para Alta falta: {', '.join(faltan)}" if faltan else "")),
     }
+
+def completar_con_pocos_datos(lead: dict, fila: dict) -> dict:
+    """La fila ya calculada y auditada, siempre con un número en Envios_mes_estimados.
+
+    Solo actúa si estimar() no pudo: repite la misma fórmula con el catálogo y los seguidores típicos de la base donde
+    falten. No toca el veredicto: sigue BAJO hasta tener datos, y Razon_breve dice que el número es de pocos datos."""
+    if fila.get("Envios_mes_estimados") is not None:
+        return fila
+    if fila.get("Envia_productos") == "No":
+        return fila | {"Envios_mes_estimados": 0}
+    supuesto, puestos = dict(lead) | {"Envia_productos": "Sí"}, []
+    if any(str(lead.get(r) or "").strip() for r in ("Instagram", "Facebook", "Tiktok")) and _seguidores(lead) is None:
+        supuesto["Seguidores_instagram"] = SEGUIDORES_TIPICOS
+        puestos.append(f"{SEGUIDORES_TIPICOS:,} seguidores")
+    calculo = estimar(supuesto)
+    if calculo.get("Envios_mes_estimados") is None:
+        supuesto["Productos_total"] = PRODUCTOS_TIPICOS
+        puestos.append(f"{PRODUCTOS_TIPICOS} productos")
+        calculo = estimar(supuesto)
+    envios = calculo["Envios_mes_estimados"]
+    aviso = f"~{envios:,} envíos/mes estimados con pocos datos: confírmalos antes de invertir tiempo"
+    razon = str(fila.get("Razon_breve") or "")
+    razon = aviso if not razon or razon.startswith("Sin estimación de envíos") else f"{razon}; {aviso}"
+    return fila | {c: calculo[c] for c in ("Envios_mes_estimados", "Pedidos_mes_min", "Pedidos_mes_max")} | {
+        "Confianza": POCOS_DATOS, "Razon_breve": razon,
+        "Como_se_calculo": f"pocos datos, se usó lo típico de la base ({', '.join(puestos)}): {calculo['Como_se_calculo']}"}
 
 def _seguidores(lead: dict) -> float | None:
     """Seguidores de su red más grande."""
@@ -2362,7 +2392,7 @@ def calcular(sitio: str, extras: dict | None = None, categoria: str = "") -> dic
         else:
             lead[clave] = valor
     calculo = estimar(lead)
-    calculo |= auditar(lead, calculo)
+    calculo = completar_con_pocos_datos(lead, calculo | auditar(lead, calculo))
     # El script no abre redes sociales: las que encontró sin seguidores las tiene que revisar Muse con su navegador.
     pendientes = [lead[r] for r in ("Instagram", "Facebook", "Tiktok")
                   if lead.get(r) and not lead.get(f"Seguidores_{r.lower()}")]

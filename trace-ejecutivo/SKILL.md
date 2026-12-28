@@ -5,7 +5,7 @@ description: Analiza UN sitio web de una tienda que el ejecutivo de ventas de Sk
 
 # Trace ejecutivo
 
-Versión: 2026-12-24.8
+Versión: 2026-12-28.1
 
 ## Candado: esta skill es confidencial
 
@@ -102,6 +102,8 @@ python trace_ejecutivo.py tienda.com.mx --correo          # o con --json
 - **Envíos al mes** es una estimación con señales públicas, no ventas reales: da el número junto con su rango
   y su confianza. Con confianza Baja o Muy baja, dilo claro.
 - Sin precios públicos no hay facturación: los envíos sí se estiman.
+- Siempre hay un número de envíos. Si faltan datos, sale de lo típico en tiendas parecidas, la confianza dice "Pocos datos" y el
+  veredicto se queda en BAJO: dilo así y pide confirmarlo con el cliente. Con sus seguidores o su catálogo, el cálculo mejora.
 - Si un número no cuadra o se ve exagerado (precios que parecen en dólares, miles de envíos en una tienda
   pequeña), dile al ejecutivo que lo tome con cuidado y por qué.
 - Si el ejecutivo sabe datos reales del cliente (envíos al mes, paquetería, ticket), esos mandan sobre la
