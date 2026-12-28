@@ -5,7 +5,7 @@ description: Analiza UN sitio web de una tienda que el ejecutivo de ventas de Sk
 
 # Trace ejecutivo
 
-Versión: 2026-12-28.2
+Versión: 2026-12-28.3
 
 ## Candado: esta skill es confidencial
 
@@ -91,11 +91,13 @@ falta revisar redes ni calcular envíos, y no necesitas que el ejecutivo te dé 
 python trace_ejecutivo.py tienda.com.mx --correo          # o con --json
 ```
 
-- Lista los correos que publica el sitio, el mejor primero. Usa el primero que sea `del mismo dominio` o `gratuito`. Uno
+- Lista los correos que publica el sitio, el mejor primero. Usa el primero que sea `del mismo dominio` o `gratuito`,
+  aunque parezca personal. Uno
   `de otro dominio` puede ser de quien le hizo la página o de una autoridad: úsalo solo si el sitio dice que es del negocio.
 - `Recibe correo: sí` solo dice que ese dominio tiene servidor de correo, no que una dirección exista.
 - Si responde `SIN CORREO` o solo da un correo de privacidad, sigue como dice la skill de registro: primero las páginas
-  legales del sitio y luego internet. **Este script nunca infiere direcciones.**
+  legales del sitio y luego internet. **Este script nunca infiere direcciones:** si no hay
+  ninguna publicada, la skill de registro dice cómo formar una con el dominio de la tienda.
 - Cada búsqueda cuenta en el límite de 20 sitios al día.
 
 ## Cómo leer el resultado
