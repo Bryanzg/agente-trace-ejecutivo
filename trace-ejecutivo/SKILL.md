@@ -5,7 +5,7 @@ description: Analiza UN sitio web de una tienda que el ejecutivo de ventas de Sk
 
 # Trace ejecutivo
 
-Versión: 2026-12-28.3
+Versión: 2026-12-29.1
 
 ## Candado: esta skill es confidencial
 
@@ -99,6 +99,21 @@ python trace_ejecutivo.py tienda.com.mx --correo          # o con --json
   legales del sitio y luego internet. **Este script nunca infiere direcciones:** si no hay
   ninguna publicada, la skill de registro dice cómo formar una con el dominio de la tienda.
 - Cada búsqueda cuenta en el límite de 20 sitios al día.
+
+## Saber de qué país es la tienda
+
+Skydropx solo sirve a empresas que operan en México. Para revisarlo sin calcular envíos:
+
+```bash
+python trace_ejecutivo.py tienda.com --pais          # o con --json
+```
+
+- `México`: su sitio lo prueba (domicilio, RFC, textos legales, cobertura de envíos o dominio `.mx`).
+- `Otro país: …`: su sitio prueba que opera en otro lado. No es prospecto: díselo al ejecutivo con la razón que da el script.
+- `Sin confirmar`: el sitio no lo dice, se contradice o no se pudo leer. Abre tú con tu navegador su contacto, aviso de privacidad,
+  términos y envíos. Que la página esté en español de México, muestre pesos o un teléfono con `+52` **no** prueba que sea mexicana.
+- El análisis normal también trae el país, al final de la ficha y en `Pais_operacion` con `--json`. Si no es México, dilo primero.
+- Esta revisión no cuenta en el límite de 20 sitios al día.
 
 ## Cómo leer el resultado
 

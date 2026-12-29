@@ -75,8 +75,14 @@ HEADER = [
     "Productos_destacados", "Envio_gratis_desde_mxn", "Estructura_json_ventas",
     "Moneda", "Productos_total", "Nivel_chrome_mx", "Seguidores_instagram", "Seguidores_facebook",
     "Seguidores_tiktok", "Quejas_clientes", "Notas_scrap", "Puntaje_skydropx", "Envia_productos",
-    "Categoria_producto", "Canal_venta",
+    "Categoria_producto", "Canal_venta", "Pais_operacion",
 ]
+
+TLD_PAIS = {".es": "España", ".ar": "Argentina", ".cl": "Chile", ".pe": "Perú", ".ec": "Ecuador", ".uy": "Uruguay",
+            ".ve": "Venezuela", ".gt": "Guatemala", ".br": "Brasil", ".com.co": "Colombia", ".pa": "Panamá",
+            ".cr": "Costa Rica", ".do": "República Dominicana", ".bo": "Bolivia", ".py": "Paraguay", ".hn": "Honduras",
+            ".sv": "El Salvador", ".ni": "Nicaragua", ".us": "Estados Unidos", ".pt": "Portugal", ".fr": "Francia",
+            ".it": "Italia", ".de": "Alemania", ".uk": "Reino Unido", ".ca": "Canadá", ".cn": "China", ".hk": "Hong Kong"}
 
 SKYDROPX_SIGNALS = [
     (("envios", "envio"), 3),
@@ -798,6 +804,8 @@ _NOMBRE = rf"{_CAP}(?:,?\s+(?:(?:de|del|la|las|los|el|y|e)\s+){{0,2}}{_CAP}){{0,
 _SOCIEDAD = (r"(?i:S\.?\s?A\.?\s?P\.?\s?I\.?\s?de\s?C\.?\s?V|S\.?\s?A\.?\s?S|S\.?\s?A\.?\s?de\s?C\.?\s?V"
              r"|S\.?\s?de\s?R\.?\s?L\.?(?:\s?de\s?C\.?\s?V|\s?M\.?\s?I)?)\b\.?")
 
+LEGAL_SOCIEDAD_MX = re.compile(r"\bs\.?\s?a\.?\s?(?:p\.?\s?i\.?\s?)?de\s?c\.?\s?v\b|\bs\.?\s?de\s?r\.?\s?l\.?\s?(?:de\s?c\.?\s?v|m\.?\s?i)\b")
+
 LEGAL_NAME_PATTERNS = [
     rf"((?:{_NOMBRE}),?\s+{_SOCIEDAD})",
     rf"(?i:raz[oó]n social|denominaci[oó]n social|nombre comercial)\s*:\s*({_NOMBRE})",
@@ -1022,6 +1030,176 @@ def estado_por_lada(phone: str) -> str:
     nacional = re.sub(r"\D", "", phone or "")[2:]
     return LADA_ESTADOS.get(nacional[:2]) or LADA_ESTADOS.get(nacional[:3], "")
 
+_ISO_PAIS = {"MX": "México", "CO": "Colombia", "ES": "España", "US": "Estados Unidos", "AR": "Argentina", "CL": "Chile",
+             "PE": "Perú", "GT": "Guatemala", "PA": "Panamá", "EC": "Ecuador", "VE": "Venezuela", "UY": "Uruguay",
+             "PY": "Paraguay", "BO": "Bolivia", "CR": "Costa Rica", "DO": "República Dominicana", "HN": "Honduras",
+             "SV": "El Salvador", "NI": "Nicaragua", "PR": "Puerto Rico", "BR": "Brasil", "CA": "Canadá", "PT": "Portugal",
+             "FR": "Francia", "IT": "Italia", "DE": "Alemania", "GB": "Reino Unido", "CN": "China", "HK": "Hong Kong"}
+
+_NOMBRE_PAIS = {normalize(p): p for p in _ISO_PAIS.values()} | {
+    "usa": "Estados Unidos", "united states": "Estados Unidos", "ee. uu.": "Estados Unidos", "eua": "Estados Unidos",
+    "spain": "España", "brazil": "Brasil", "united kingdom": "Reino Unido", "mx": "México"}
+
+_PAIS = "(" + "|".join(re.escape(n) for n in sorted(_NOMBRE_PAIS, key=len, reverse=True)) + ")"
+
+_PAIS_EN_DOMICILIO = re.compile(rf"(?:[,.(/-]\s*|\ben\s+){_PAIS}\b|\b{_PAIS}(?=\s*(?:[,.;)|]|$))")
+
+_VIA_CON_PAIS = re.compile(r"(?:calle|av\.?|avenida|col\.?|colonia|fracc\.?|republica de|paseo|blvd\.?|boulevard|calzada)[\s.]*$")
+
+_DOMICILIO = re.compile(
+    r"(?<!a )\bdomicilio(?: (?:fiscal|legal|social|comercial))?(?: (?:ubicado|es|esta))?(?: en\b|\s*:)"
+    r"|\bdireccion(?: (?:fisica|fiscal|comercial|postal|de la empresa))?\s*:|\b(?:physical|business|mailing) address\s*:?"
+    r"|\bby mail at\b|\bpor correo postal a\b|\b(?:nuestra )?sede (?:esta )?en\b")
+
+_CP_TEXTO = re.compile(r"\b(?:c\.?\s?p\.?|codigo postal)\s*:?\s*\d{5}\b")
+
+_FISCAL_PAIS = {
+    "México": r"\br\.?f\.?c\.?\b[\s:.-]{0,5}(?:es )?[a-z&]{3,4}[\s-]?\d{6}[\s-]?[a-z0-9]{3}\b",
+    "Colombia": r"\bnit\b[\s:.#-]{0,4}\d{3}\.?\d{3}\.?\d{3}\b",
+    "España": r"\b(?:c\.?i\.?f|n\.?i\.?f)\b[\s:.-]{0,4}[a-z]?-?\d{7,8}-?[a-z0-9]?\b|\bregistro mercantil de\b",
+    "Argentina": r"\bcuit\b[\s:.#-]{0,4}\d{2}-?\d{8}-?\d\b", "Brasil": r"\bcnpj\b[\s:.]{0,3}\d{2}\.?\d{3}",
+    "Chile": r"\brut\b[\s:.]{0,3}\d{1,2}\.?\d{3}\.?\d{3}-[\dk]\b", "Perú": r"\bruc\b[\s:.#]{0,3}(?:10|20)\d{9}\b(?!\d)",
+    "Ecuador": r"\bruc\b[\s:.#]{0,3}\d{10}001\b"}
+
+_LEY_PAIS = {
+    "México": r"ley federal de proteccion de datos personales|\binai\b|\bprofeco\b|procuraduria federal del consumidor",
+    "Colombia": r"\bley 1581\b|\bdecreto (?:1074|1377)\b|superintendencia de industria y comercio",
+    "España": r"\blopdgdd\b|ley organica (?:3/2018|15/1999)|agencia espanola de proteccion de datos|\baepd\b",
+    "Argentina": r"\bley (?:n\S{0,2} ?)?25\.?326\b|boton de arrepentimiento",
+    "Chile": r"\bley (?:n\S{0,2} ?)?19\.?(?:628|496)\b|\bsernac\b", "Perú": r"\bley (?:n\S{0,2} ?)?29733\b|\bindecopi\b",
+    "Panamá": r"\bacodeco\b", "Brasil": r"\blgpd\b"}
+
+_FISCAL_PAIS, _LEY_PAIS = ({p: re.compile(x) for p, x in d.items()} for d in (_FISCAL_PAIS, _LEY_PAIS))
+
+_COBERTURA_MX = re.compile(r"\b(?:toda la|interior de la) republica\b(?! (?:dominicana|argentina|de )(?!mexic))|\brepublica mexicana\b")
+
+_COBERTURA = re.compile(rf"\b(?:a|en|por|para) tod[oa] (?:el |la )?(?:territorio (?:de )?)?{_PAIS}\b")
+
+_COBERTURA_ES = re.compile(r"\b(?:envios?|entregas?) (?:gratis |gratuitos? )?(?:a|en) (?:la )?peninsula\b|\bpeninsula y baleares\b")
+
+_PREFIJO_PAIS = {"52": "México", "57": "Colombia", "34": "España", "54": "Argentina", "56": "Chile", "51": "Perú", "502": "Guatemala",
+                 "507": "Panamá", "593": "Ecuador", "58": "Venezuela", "598": "Uruguay", "595": "Paraguay", "591": "Bolivia",
+                 "506": "Costa Rica", "504": "Honduras", "503": "El Salvador", "505": "Nicaragua", "55": "Brasil",
+                 "351": "Portugal", "33": "Francia", "39": "Italia", "49": "Alemania", "44": "Reino Unido", "86": "China",
+                 "852": "Hong Kong", "1": "Estados Unidos"}
+
+_MONEDA_PAIS = {"MXN": "México", "COP": "Colombia", "ARS": "Argentina", "CLP": "Chile", "PEN": "Perú", "GTQ": "Guatemala",
+                "CRC": "Costa Rica", "DOP": "República Dominicana", "UYU": "Uruguay", "BRL": "Brasil"}
+
+PAIS_OK, PAIS_DUDA, PAIS_OTRO = "México", "Sin confirmar", "Otro país"
+
+def _pais_del_domicilio(trozo: str) -> str:
+    """País de un texto normalizado que empieza en un domicilio: el primero que aparece, o México si antes hay un estado."""
+    trozo = re.sub(r"\bestados unidos mexicanos\b", "mexico", trozo)
+    trozo = re.sub(r"\b(?:new|nuevo) mexico\b", "usa", trozo)
+    m = next((m for m in _PAIS_EN_DOMICILIO.finditer(trozo) if not _VIA_CON_PAIS.search(
+        trozo[max(0, m.start(1) if m.group(1) else m.start(2)) - 16:m.start(1) if m.group(1) else m.start(2)])), None)
+    if estados_en(trozo[:m.start()] if m else trozo):
+        return "México"
+    return _NOMBRE_PAIS[m.group(1) or m.group(2)] if m else ""
+
+def pais_de_telefono(crudo: str) -> str:
+    """País de un número escrito con su código (+57 312 844 8599, wa.me/573128448599); '' si no trae código."""
+    digitos = re.sub(r"\D", "", crudo or "")
+    if not 10 <= len(digitos) <= 13 or (len(digitos) == 10 and "+" not in crudo):
+        return ""
+    if len(digitos) == 11 and re.match(r"1(?:809|829|849)", digitos):
+        return "República Dominicana"
+    for prefijo in sorted(_PREFIJO_PAIS, key=len, reverse=True):
+        if digitos.startswith(prefijo):
+            if prefijo == "1" and len(digitos) != 11 or prefijo == "52" and len(digitos) not in (12, 13):
+                continue
+            return _PREFIJO_PAIS[prefijo]
+    return ""
+
+def pruebas_pais(html: str, text: str) -> list[tuple[str, str, str]]:
+    """Lo que una página dice de dónde opera la empresa: [(país, tipo, detalle)]. No decide: eso lo hace decidir_pais."""
+    pruebas = []
+    norm = normalize(text)
+    for item in iter_jsonld(html):  # solo direcciones: "shippingDestination" también trae addressCountry
+        if _is_type(item, "PostalAddress") and (c := item.get("addressCountry")):
+            c = str((c.get("name") or c.get("@id") or "") if isinstance(c, dict) else c).strip()
+            if pais := _ISO_PAIS.get(c.upper()) or _NOMBRE_PAIS.get(normalize(c)):
+                pruebas.append((pais, "domicilio", f"dirección en {pais}"))
+    for m in _DOMICILIO.finditer(norm):
+        if pais := _pais_del_domicilio(norm[m.end():m.end() + 170]):
+            pruebas.append((pais, "domicilio", f"domicilio en {pais}"))
+    for m in _CP_TEXTO.finditer(norm):  # España también usa códigos de cinco dígitos: hace falta el estado o el país
+        if _pais_del_domicilio(norm[max(0, m.start() - 130):m.end() + 70]) == "México":
+            pruebas.append(("México", "domicilio", "código postal y estado de México"))
+    pruebas += [(p, "fiscal", f"identificación fiscal de {p}") for p, patron in _FISCAL_PAIS.items() if patron.search(norm)]
+    pruebas += [(p, "ley", f"sus textos legales son de {p}") for p, patron in _LEY_PAIS.items() if patron.search(norm)]
+    if _COBERTURA_MX.search(norm):
+        pruebas.append(("México", "cobertura", "envía a toda la república"))
+    pruebas += [(p, "cobertura", f"envía a todo {p}") for p in dict.fromkeys(
+        _NOMBRE_PAIS[m.group(1)] for m in _COBERTURA.finditer(norm))]
+    if _COBERTURA_ES.search(norm):
+        pruebas.append(("España", "cobertura", "envía a la península"))
+    for m in LEGAL_SOCIEDAD_MX.finditer(norm):  # también existe en El Salvador y Honduras: sola no basta
+        if not any(t in norm[max(0, m.start() - 60):m.start()] for t in THIRD_PARTY_NAMES):
+            pruebas.append(("México", "sociedad", "razón social mexicana"))
+            break
+    plano = unescape(html or "").replace("\\/", "/").replace("%2B", "+").replace("%20", " ")
+    dominios_correo = set(re.findall(r"[\w.+-]+@((?:[a-z0-9-]+\.)+[a-z]{2,})\b", plano.lower()))
+    pruebas += [(p, "correo", f"su correo termina en {t}") for t, p in TLD_PAIS.items() if any(d.endswith(t) for d in dominios_correo)]
+    crudos = re.findall(r"(?:wa\.me/|[?&]phone=)(\+?\d{10,14})", plano) + re.findall(r"href=[\"']tel:\s*(\+[\d\s().-]{9,20})", plano, re.I)
+    crudos += re.findall(r"\(?\+\)?\s?\d[\d\s().-]{8,18}\d", text)
+    for pais in dict.fromkeys(filter(None, map(pais_de_telefono, crudos))):
+        pruebas.append((pais, "teléfono", f"teléfono con código de {pais}"))
+    return pruebas
+
+def decidir_pais(pruebas: list[tuple[str, str, str]]) -> tuple[str, str]:
+    """(Pais_operacion, por qué). «México», «Otro país: X» o «Sin confirmar».
+
+    1. RFC: es mexicana. 2. Domicilio, identificación fiscal o país de la tienda en la plataforma: manda ese país.
+    3. Sin nada de eso, sus leyes, su cobertura de envíos o su dominio. 4. Un teléfono con +52, pesos o "S.A. de C.V." solos
+    no prueban nada: hacen falta dos. Si las pruebas se contradicen, queda sin confirmar."""
+    por_pais: dict[str, dict[str, str]] = {}
+    for pais, tipo, detalle in pruebas:
+        por_pais.setdefault(pais, {}).setdefault(tipo, detalle)
+    mx, otros = por_pais.pop("México", {}), por_pais
+    con = lambda tipos: [p for p, d in otros.items() if tipos & d.keys()]
+    otro = lambda p: (f"{PAIS_OTRO}: {p}", "; ".join(list(otros[p].values())[:3]))
+    duda = lambda que: (PAIS_DUDA, que + ": " + "; ".join(
+        [*list(mx.values())[:2], *(x for d in otros.values() for x in list(d.values())[:2])][:5]))
+    si = (PAIS_OK, "; ".join(list(mx.values())[:3]))
+    if "fiscal" in mx:
+        return si
+    sede, firme = {"domicilio", "fiscal"}, {"ley", "cobertura", "dominio"}
+    if fuera := con(sede):
+        return duda("señales de México y de otro país") if "domicilio" in mx else otro(fuera[0])
+    if "domicilio" in mx:
+        return si
+    if fuera := con({"tienda"}):  # una tienda mexicana pudo abrir su cuenta con dirección de Estados Unidos
+        return duda("señales de México y de otro país") if firme & mx.keys() else otro(fuera[0])
+    fuera = con(firme)
+    if fuera and (firme | {"tienda"}) & mx.keys():
+        return duda("señales de México y de otro país")
+    if "tienda" in mx or firme & mx.keys():
+        return si
+    if fuera:
+        return otro(fuera[0])
+    if len(mx) >= 2 and not otros:
+        return si
+    if not mx and (dos := [p for p, d in otros.items() if len(d) >= 2]):
+        return otro(dos[0])
+    if mx and otros:
+        return duda("señales de México y de otro país")
+    return duda("solo hay una señal débil") if mx or otros else (PAIS_DUDA, "el sitio no dice desde dónde opera")
+
+def es_mexicana(pais: str) -> bool:
+    return str(pais or "").strip() == PAIS_OK
+
+def _con_codigo_mx(telefono: str, html: str) -> bool:
+    """¿El sitio publica ese número con el código de México? Si no se sabe el país, el +52 no se supone."""
+    nacional = re.sub(r"\D", "", telefono)[-10:]
+    return bool(re.search(r"(?<!\d)52[\s().-]*1?[\s().-]*" + r"[\s().-]*".join(nacional), html))
+
+def _codigo_ajeno(text: str, inicio: int) -> bool:
+    """El número que empieza ahí lleva antes el código de otro país: "+57 302 850 6631"."""
+    m = re.search(r"\+\s?\(?(\d{1,3})[\s().-]*(?:9[\s().-]*)?$", text[max(0, inicio - 12):inicio])
+    return bool(m) and m.group(1) != "52"
+
 def es_buzon_privacidad(email: str) -> bool:
     """Atiende solicitudes de datos personales y puede rechazar ventas. Misma regla que registro-hubspot."""
     usuario = email.partition("@")[0].lower()
@@ -1077,7 +1255,8 @@ def extract_phones(html: str, text: str) -> list[str]:
         r"[^0-9+]{0,25}(\+?52[\s.-]?)?(\(?\d{2,3}\)?[\s.-]?\d{3,4}[\s.-]?\d{4})\b", text, re.I)]
     raws += [m.group(0) for m in re.finditer(
         r"\+52[\s.-]?1?[\s.-]?\(?\d{2,3}\)?[\s.-]\d{3,4}[\s.-]\d{4}\b"
-        r"|(?<![\d.-])\d{3}[\s.-]\d{3}[\s.-]\d{4}\b|(?<![\d.-])\d{2}[\s.-]\d{4}[\s.-]\d{4}\b", text)]
+        r"|(?<![\d.-])\d{3}[\s.-]\d{3}[\s.-]\d{4}\b|(?<![\d.-])\d{2}[\s.-]\d{4}[\s.-]\d{4}\b", text)
+        if not _codigo_ajeno(text, m.start())]
     phones = (_clean_phone(r) for r in raws)
     return list(dict.fromkeys(p for p in phones if valid_phone(p)))
 
@@ -1613,6 +1792,8 @@ NOT_INFO_PAGE = re.compile(
 
 MAX_SEG_POR_LEAD = 240
 
+TEMAS_PAIS = ("contacto", "privacidad", "terminos", "envios", "nosotros")
+
 def topic_of(url: str) -> str:
     path = normalize(urllib.parse.unquote(urllib.parse.urlparse(url).path))
     if NOT_INFO_PAGE.search(path):
@@ -1736,7 +1917,7 @@ def puntaje_sitio(info: dict, ventas: dict) -> tuple[int, str]:
         senales.append(f"usa integrador {integrador}")
     return sum(p for p, cumple, _ in reglas if cumple), ", ".join(senales)
 
-def enrich_lead(url: str, domain: str, categoria: str = "") -> dict:
+def enrich_lead(url: str, domain: str, categoria: str = "", solo_pais: bool = False) -> dict:
     """Scrapea la página pública del lead: home, contacto, privacidad, envíos
     y catálogo.
 
@@ -1744,12 +1925,13 @@ def enrich_lead(url: str, domain: str, categoria: str = "") -> dict:
     existe o está en venta (ese lead se elimina y se sustituye).
     info["sin_respuesta"] es True si el sitio no contestó esta vez: puede ser
     un bloqueo o la red, así que nunca borra un lead ya guardado.
+    info["pais"] es (Pais_operacion, por qué). Con `solo_pais` lee solo lo necesario para saberlo y no el catálogo.
     """
     inicio = time.monotonic()
     notas: list[str] = []
     info = {"nombre": "", "ecommerce": "", "correos": [], "telefonos": [],
             "estado": "", "direccion": "", **{red: "" for red in SOCIAL_HOSTS},
-            "obsoleta": False, "sin_respuesta": False, "ventas": {}}
+            "obsoleta": False, "sin_respuesta": False, "ventas": {}, "pais": (PAIS_DUDA, "el sitio no se pudo leer")}
 
     for base in (f"https://{domain}/", f"https://www.{domain}/", f"http://{domain}/"):
         resp = _fetch_raw(base)
@@ -1778,7 +1960,15 @@ def enrich_lead(url: str, domain: str, categoria: str = "") -> dict:
     shop_meta = _fetch_json(base + "meta.json") if info["ecommerce"] == "Shopify" else None
     shop_meta = shop_meta if isinstance(shop_meta, dict) else {}
     robots = _fetch_text(base + "robots.txt")
-    counts = read_sitemaps(base, robots, notas)
+    counts = read_sitemaps(base, robots, notas) if not solo_pais else {"urls_info": []}
+
+    # .mx cuenta como señal; una terminación de otro país, también. El dominio al que redirige manda sobre el del lead.
+    pruebas = [(p, "dominio", f"dominio {t}") for t, p in ({".mx": "México"} | TLD_PAIS).items() if hostname_of(base).endswith(t)]
+    if pais := _ISO_PAIS.get(str(shop_meta.get("country") or "").upper()):
+        pruebas.append((pais, "tienda", f"su tienda está dada de alta en {pais}"))
+    if pais := _MONEDA_PAIS.get(str(shop_meta.get("currency") or "").upper()):
+        pruebas.append((pais, "moneda", f"cobra en {shop_meta['currency']}"))
+    todo_html = []
 
     emails, phones, whatsapp_phones = [], [], []
     menciones = Counter()  # estados nombrados en contacto y privacidad
@@ -1789,6 +1979,8 @@ def enrich_lead(url: str, domain: str, categoria: str = "") -> dict:
     def absorb(html: str, topic: str) -> None:
         nonlocal region, legal, shipping_html
         text = html_text(html)
+        pruebas.extend(x for x in pruebas_pais(html, text) if x not in pruebas)
+        todo_html.append(html)
         # "devoluciones" no: ahí el costo y los días son de regresar el producto.
         if topic in ("envios", "faq", "pagos", "terminos"):
             shipping_html += html
@@ -1825,7 +2017,8 @@ def enrich_lead(url: str, domain: str, categoria: str = "") -> dict:
                for h in re.findall(r"<a\b[^>]*?href=[\"']([^\"'#]+)", home_html, re.I)]
     candidatas = [u for u in dict.fromkeys(enlaces + counts["urls_info"])
                   if hostname_of(u) in (domain, hostname_of(base)) and topic_of(u)]
-    for topic in PAGE_TOPICS:
+    temas = {t: v for t, v in PAGE_TOPICS.items() if not solo_pais or t in TEMAS_PAIS}
+    for topic in temas:
         pendientes += [u for u in candidatas if topic_of(u) == topic][:3]
     vistas = {base.rstrip("/")}
 
@@ -1833,6 +2026,8 @@ def enrich_lead(url: str, domain: str, categoria: str = "") -> dict:
         clave = page_url.split("?")[0].rstrip("/")
         if clave in vistas or time.monotonic() - inicio > MAX_SEG_POR_LEAD:
             return
+        if solo_pais and any(tipo in ("domicilio", "fiscal") for _, tipo, _ in pruebas):
+            return  # ya se sabe dónde está: no hace falta leer más
         vistas.add(clave)
         html = _fetch_page(page_url)
         if html:
@@ -1842,13 +2037,16 @@ def enrich_lead(url: str, domain: str, categoria: str = "") -> dict:
 
     for page_url in pendientes:
         visitar(page_url)
-    for topic, (_, rutas) in PAGE_TOPICS.items():  # rutas comunes no enlazadas
+    for topic, (_, rutas) in temas.items():  # rutas comunes no enlazadas
         for ruta in rutas:
             if topic in paginas:
                 break
             visitar(base + ruta)
     if time.monotonic() - inicio > MAX_SEG_POR_LEAD:
         notas.append("sitio lento: no se leyeron todas las páginas")
+    info["pais"] = decidir_pais(pruebas)
+    if solo_pais:
+        return info
 
     info["nombre"] = (legal or meta_get(home_html, "og:site_name")
                       or str(shop_meta.get("name") or "").strip() or name_from_domain(domain))
@@ -1868,6 +2066,9 @@ def enrich_lead(url: str, domain: str, categoria: str = "") -> dict:
     info["correos"] = sorted(emails, key=email_rank)[:4]
     info["telefonos"] = list(dict.fromkeys(  # WhatsApp/móvil antes que 800
         whatsapp_phones + sorted(phones, key=lambda p: p.startswith("+52800"))))[:4]
+    if not es_mexicana(info["pais"][0]):  # "3128448599" de una tienda de Colombia no es +52
+        junto = unescape(" ".join(todo_html))
+        info["telefonos"] = [x for x in info["telefonos"] if _con_codigo_mx(x, junto)]
 
     meta_mx = shop_meta.get("country") == "MX"
     info["estado"] = next((e for e in (
@@ -1914,6 +2115,9 @@ def enrich_lead(url: str, domain: str, categoria: str = "") -> dict:
         info["ecommerce"], home_html, html_text(home_html), any(info[r] for r in SOCIAL_HOSTS), carrito)
     if info["envia"][0] != "Sí":
         notas.append(f"envía productos: {info['envia'][0]} ({info['envia'][1]})")
+    ventas["Pais_operacion"] = info["pais"][0]
+    if not es_mexicana(info["pais"][0]):
+        notas.append(f"país: {info['pais'][0]} ({info['pais'][1]})")
     ventas["Notas_scrap"] = "; ".join(notas)
     ventas["Puntaje_skydropx"] = puntaje_sitio(info, ventas)[0]  # Senales_skydropx la escribe Trace
     info["ventas"] = ventas
@@ -2437,6 +2641,20 @@ def buscar_correo(sitio: str) -> dict:
             "dominio_recibe_correo": recibe_correo(raiz) if propio else False}
 
 
+def buscar_pais(sitio: str) -> dict:
+    """Dice desde qué país opera la tienda, según su propio sitio. No calcula envíos y no escribe en ningún lado."""
+    host = hostname_of(sitio)
+    if not host or "." not in host:
+        raise ValueError(f"«{sitio}» no parece un sitio web (ej. tienda.com.mx).")
+    if HOST_RED.search(host):
+        raise ValueError(f"{host} es una red social: este script no la abre.")
+    info = enrich_lead(sitio if "://" in sitio else f"https://{host}/", host, solo_pais=True)
+    pais, motivo = info["pais"]
+    if info["obsoleta"] or info["sin_respuesta"]:
+        pais, motivo = "Sin confirmar", "el sitio no se pudo leer (no responde, no existe o está en venta)"
+    return {"sitio": host, "pais": pais, "motivo": motivo}
+
+
 def ficha_correo(r: dict) -> str:
     if r["correos"]:
         lineas = [f"CORREOS EN {r['sitio']}:"] + [f"- {c['correo']} ({c['tipo']})" for c in r["correos"]]
@@ -2461,7 +2679,16 @@ def main(argv=None) -> int:
     p.add_argument("--categoria", default="", help="nicho, si el sitio no lo deja claro (ej. moda)")
     p.add_argument("--json", action="store_true", help="imprime todo en JSON en vez de la ficha")
     p.add_argument("--correo", action="store_true", help="solo busca el correo publicado en el sitio; no calcula envíos")
+    p.add_argument("--pais", action="store_true", help="solo dice desde qué país opera la tienda; no calcula envíos")
     args = p.parse_args(argv)
+    if args.pais:
+        try:
+            r = buscar_pais(args.sitio)
+        except ValueError as exc:
+            print(exc, file=sys.stderr)
+            return 1
+        print(json.dumps(r, ensure_ascii=False, indent=2) if args.json else f"PAÍS DE {r['sitio']}: {r['pais']} ({r['motivo']})")
+        return 0
     if args.correo:
         try:
             r = buscar_correo(args.sitio)
@@ -2484,6 +2711,7 @@ def main(argv=None) -> int:
                          ensure_ascii=False, indent=2, default=str))
     else:
         print(ficha(r["lead"], r["calculo"]))
+        print(f"\nPAÍS: {r['lead'].get('Pais_operacion') or 'Sin confirmar'}")
     if r["redes_para_muse"]:
         print("\nREDES PARA MUSE: este script no abre redes sociales. Ábrelas con tu navegador, anota seguidores, "
               "quejas, canales y si envía, y vuelve a correr el cálculo con esos datos: " + ", ".join(r["redes_para_muse"]))
