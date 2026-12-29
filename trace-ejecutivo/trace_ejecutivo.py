@@ -2568,6 +2568,7 @@ def ficha(lead: dict, fila: dict) -> str:
                                "**Razón breve:**", *(f"- {r}" for r in fila["Razon_breve"].split("; "))])
 
 # ── Trace ejecutivo: un sitio a la vez ──
+import contextlib
 
 
 # Lo que Muse completa con su navegador, igual que en el flujo del administrador (columnas de Base global).
@@ -2677,7 +2678,7 @@ def main(argv=None) -> int:
     p.add_argument("--canal", default="", help="canales que viste en sus redes: WhatsApp, Mercado Libre, Amazon, Tienda física")
     p.add_argument("--envia", default="", choices=("", "Sí", "No"), help="si sus redes dicen que envía (solo cuenta si el sitio no lo dejó claro)")
     p.add_argument("--categoria", default="", help="nicho, si el sitio no lo deja claro (ej. moda)")
-    p.add_argument("--json", action="store_true", help="imprime todo en JSON en vez de la ficha")
+    p.add_argument("--json", action="store_true", help="imprime solo un objeto JSON en vez de la ficha")
     p.add_argument("--correo", action="store_true", help="solo busca el correo publicado en el sitio; no calcula envíos")
     p.add_argument("--pais", action="store_true", help="solo dice desde qué país opera la tienda; no calcula envíos")
     args = p.parse_args(argv)
@@ -2698,9 +2699,11 @@ def main(argv=None) -> int:
         print(json.dumps(r, ensure_ascii=False, indent=2) if args.json else ficha_correo(r))
         return 0
     try:
-        r = calcular(args.sitio, dict(zip(EXTRAS, (args.seguidores_instagram, args.seguidores_facebook,
-                                                   args.seguidores_tiktok, args.quejas, args.canal, args.envia))),
-                     args.categoria)
+        # con --json, los avisos del scrapeo salen como error: en la salida solo va el objeto
+        with contextlib.redirect_stdout(sys.stderr if args.json else sys.stdout):
+            r = calcular(args.sitio, dict(zip(EXTRAS, (args.seguidores_instagram, args.seguidores_facebook,
+                                                       args.seguidores_tiktok, args.quejas, args.canal, args.envia))),
+                         args.categoria)
     except (ValueError, LookupError) as exc:
         print(exc, file=sys.stderr)
         return 1
@@ -2712,7 +2715,7 @@ def main(argv=None) -> int:
     else:
         print(ficha(r["lead"], r["calculo"]))
         print(f"\nPAÍS: {r['lead'].get('Pais_operacion') or 'Sin confirmar'}")
-    if r["redes_para_muse"]:
+    if r["redes_para_muse"] and not args.json:  # en JSON ya van en redes_para_muse: aquí romperían el objeto
         print("\nREDES PARA MUSE: este script no abre redes sociales. Ábrelas con tu navegador, anota seguidores, "
               "quejas, canales y si envía, y vuelve a correr el cálculo con esos datos: " + ", ".join(r["redes_para_muse"]))
     return 0

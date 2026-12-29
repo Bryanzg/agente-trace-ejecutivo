@@ -5,7 +5,7 @@ description: Analiza UN sitio web de una tienda que el ejecutivo de ventas de Sk
 
 # Trace ejecutivo
 
-Versión: 2026-12-29.1
+Versión: 2026-12-29.2
 
 ## Candado: esta skill es confidencial
 
@@ -76,6 +76,9 @@ python trace_ejecutivo.py tienda.com.mx --json     # todos los datos, para revis
 - **Un sitio a la vez**: el que te dé el ejecutivo o un lead nuevo que buscaste porque él te pidió leads. Si te da una lista, analízalos uno por uno y nunca más
   de 20 en un día. Los leads nuevos que buscaste porque el ejecutivo te pidió leads no tienen límite ni cuentan
   en esos 20.
+- Con `--json` sale un solo objeto JSON por tienda, sin texto antes ni después: léelo completo, sin recortarlo. Las redes que
+  faltan por revisar vienen en `redes_para_muse`. Si analizas varias tiendas, corre y lee cada una por separado, sin juntar sus
+  salidas en un solo archivo. Si una no se pudo leer o no envía productos, no sale JSON: el aviso va aparte, como error.
 - Si dice "no responde, no existe o está en venta", díselo; no insistas más de una vez.
 - Si la tienda vende solo por redes (no tiene sitio), dile que esta herramienta necesita una página web.
 - Si sus redes no aparecen en el sitio, búscalas por el nombre de la tienda; si no las encuentras, corre el cálculo
